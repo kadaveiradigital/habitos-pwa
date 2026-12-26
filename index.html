@@ -32,6 +32,7 @@
       }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       html, body { margin: 0; padding: 0; }
+      html { background: var(--bg); }
       body {
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         background:
@@ -824,6 +825,20 @@
         document
           .getElementById("statsBtn")
           .addEventListener("click", openStats);
+
+        // Pantalla completa: se pide al tocar (Android exige un gesto del usuario)
+        if (window.matchMedia("(pointer: coarse)").matches) {
+          document.addEventListener(
+            "click",
+            function (e) {
+              var el = document.documentElement;
+              if (document.fullscreenElement || !el.requestFullscreen) return;
+              if (e.target.tagName === "INPUT") return;
+              el.requestFullscreen({ navigationUI: "hide" }).catch(function () {});
+            },
+            true
+          );
+        }
 
         // Service worker (funciona una vez subido a GitHub Pages; si no existe, se ignora)
         if ("serviceWorker" in navigator && location.protocol === "https:") {
