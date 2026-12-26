@@ -1,8 +1,11 @@
 // sw.js — guarda la app en caché para que funcione sin conexión.
 // Sube este archivo a la raíz del repositorio, junto a index.html.
 
-var CACHE = 'habitos-v1';
-var ASSETS = ['./', './index.html'];
+var CACHE = 'habitos-v2';
+var ASSETS = [
+  './', './index.html', './manifest.json',
+  './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'
+];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
