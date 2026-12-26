@@ -1,597 +1,885 @@
 <!doctype html>
 <html lang="es">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#4f6ef7" />
-<meta name="mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="Hábitos" />
-<title>Calendario de Hábitos</title>
-<style>
-  :root {
-    --bg: #f4f5f7;
-    --surface: #ffffff;
-    --text: #1e293b;
-    --muted: #94a3b8;
-    --soft: #f1f5f9;
-    --accent: #4f6ef7;
-    --accent-soft: #eef1ff;
-    --green: #16a34a;
-    --border: #e8ebf1;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-  }
-  .app {
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 16px 14px calc(24px + env(safe-area-inset-bottom));
-  }
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#4f6ef7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Hábitos" />
+    <title>Calendario de Hábitos</title>
+    <style>
+      :root {
+        --bg: #f4f5f7;
+        --surface: #ffffff;
+        --text: #1e293b;
+        --muted: #94a3b8;
+        --soft: #f1f5f9;
+        --accent: #4f6ef7;
+        --accent-soft: #eef1ff;
+        --green: #16a34a;
+        --border: #e8ebf1;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      .app {
+        max-width: 480px;
+        margin: 0 auto;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+      }
 
-  /* ---------- Cabecera del mes ---------- */
-  .month-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-  }
-  .month-title {
-    font-size: 19px;
-    font-weight: 700;
-    text-transform: capitalize;
-  }
-  .nav-btn {
-    width: 38px; height: 38px;
-    border: none;
-    border-radius: 50%;
-    background: var(--surface);
-    color: var(--text);
-    font-size: 20px;
-    line-height: 1;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
-    cursor: pointer;
-  }
-  .nav-btn:disabled { opacity: .3; cursor: default; }
-  .nav-btn:not(:disabled):active { background: var(--accent-soft); }
+      /* ---------- Cabecera del mes ---------- */
+      .month-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .month-title {
+        font-size: 19px;
+        font-weight: 700;
+      }
+      .nav-btn {
+        width: 38px;
+        height: 38px;
+        border: none;
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 20px;
+        line-height: 1;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        cursor: pointer;
+      }
+      .nav-btn:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      .nav-btn:not(:disabled):active {
+        background: var(--accent-soft);
+      }
 
-  /* ---------- Calendario ---------- */
-  .weekdays {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 6px;
-    margin-bottom: 6px;
-  }
-  .weekdays span {
-    text-align: center;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    text-transform: uppercase;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 6px;
-  }
-  .day {
-    position: relative;
-    aspect-ratio: 0.82;
-    background: var(--surface);
-    border-radius: 13px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, .07);
-    padding: 6px 6px 5px;
-    display: flex;
-    flex-direction: column;
-    cursor: pointer;
-    transition: transform .08s ease;
-  }
-  .day:active { transform: scale(.96); }
-  .day.today { outline: 2px solid var(--accent); }
-  .day.empty { visibility: hidden; }
-  .day-num {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .day.today .day-num { color: var(--accent); }
-  .day-pct {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14.5px;
-    font-weight: 700;
-    color: #cbd5e1;
-  }
-  .day-pct.pct-mid { color: var(--accent); }
-  .day-pct.pct-full { color: var(--green); }
-  .day-weight {
-    font-size: 10px;
-    text-align: center;
-    color: #64748b;
-    background: var(--soft);
-    border-radius: 7px;
-    padding: 2px 0;
-    white-space: nowrap;
-    overflow: hidden;
-  }
+      /* ---------- Calendario ---------- */
+      .weekdays {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+        margin-bottom: 6px;
+        flex: none;
+      }
+      .weekdays span {
+        text-align: center;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-auto-rows: 1fr;
+        gap: 6px;
+        flex: 1;
+        min-height: 0;
+      }
+      .day {
+        position: relative;
+        background: var(--surface);
+        border-radius: 13px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07);
+        padding: 6px 6px 5px;
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+        transition: transform 0.08s ease;
+      }
+      .day:active {
+        transform: scale(0.96);
+      }
+      .day.today {
+        outline: 2px solid var(--accent);
+      }
+      .day.empty {
+        visibility: hidden;
+      }
+      .day-num {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .day.today .day-num {
+        color: var(--accent);
+      }
+      .day-pct {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #cbd5e1;
+      }
+      .day-pct.pct-mid {
+        color: var(--accent);
+      }
+      .day-pct.pct-full {
+        color: var(--green);
+      }
+      .day-weight {
+        font-size: 10px;
+        text-align: center;
+        color: #64748b;
+        background: var(--soft);
+        border-radius: 7px;
+        padding: 2px 0;
+        white-space: nowrap;
+        overflow: hidden;
+      }
 
-  /* ---------- Botón de estadísticas ---------- */
-  .stats-btn {
-    display: block;
-    width: 100%;
-    margin-top: 18px;
-    padding: 14px;
-    border: none;
-    border-radius: 14px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    font-family: inherit;
-    box-shadow: 0 4px 12px rgba(79, 110, 247, .3);
-    cursor: pointer;
-  }
-  .stats-btn:active { transform: scale(.98); }
+      /* ---------- Botón de estadísticas ---------- */
+      .stats-btn {
+        display: block;
+        flex: none;
+        width: 100%;
+        margin-top: 12px;
+        padding: 14px;
+        border: none;
+        border-radius: 14px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        font-family: inherit;
+        box-shadow: 0 4px 12px rgba(79, 110, 247, 0.3);
+        cursor: pointer;
+      }
+      .stats-btn:active {
+        transform: scale(0.98);
+      }
 
-  /* ---------- Modales ---------- */
-  .modal { position: fixed; inset: 0; z-index: 50; display: none; }
-  .modal.open { display: block; }
-  .backdrop {
-    position: absolute; inset: 0;
-    background: rgba(15, 23, 42, .5);
-    animation: fadeIn .18s ease;
-  }
-  .sheet {
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 50vh;
-    background: var(--surface);
-    border-radius: 22px 22px 0 0;
-    padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
-    display: flex;
-    flex-direction: column;
-    animation: slideUp .22s ease;
-    overflow: hidden;
-  }
-  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  .sheet-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 6px;
-  }
-  .sheet-title {
-    font-size: 16px;
-    font-weight: 700;
-    text-transform: capitalize;
-  }
-  .close-btn {
-    width: 32px; height: 32px;
-    border: none;
-    border-radius: 50%;
-    background: var(--soft);
-    color: #64748b;
-    font-size: 16px;
-    cursor: pointer;
-  }
-  .sheet-pct {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 4px 10px;
-    border-radius: 999px;
-  }
-
-  /* Checklist */
-  .check-list { flex: 1; overflow-y: auto; margin-top: 4px; }
-  .check-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 13px 2px;
-    border-bottom: 1px solid var(--border);
-    cursor: pointer;
-  }
-  .check-row:last-child { border-bottom: none; }
-  .check-box {
-    width: 22px; height: 22px;
-    flex: none;
-    border: 2px solid #cbd5e1;
-    border-radius: 7px;
-    position: relative;
-    transition: all .12s ease;
-  }
-  .check-row.done .check-box { background: var(--green); border-color: var(--green); }
-  .check-box::after {
-    content: "";
-    position: absolute;
-    left: 6px; top: 2px;
-    width: 6px; height: 11px;
-    border: solid #fff;
-    border-width: 0 2.5px 2.5px 0;
-    transform: rotate(45deg);
-    opacity: 0;
-  }
-  .check-row.done .check-box::after { opacity: 1; }
-  .check-label { font-size: 15px; }
-  .check-row.done .check-label { color: var(--muted); text-decoration: line-through; }
-
-  /* Estadísticas */
-  .stats-body { flex: 1; overflow-y: auto; margin-top: 4px; }
-  .stats-total {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    background: var(--accent-soft);
-    border-radius: 14px;
-    padding: 12px 16px;
-    margin-bottom: 10px;
-  }
-  .stats-total .big { font-size: 26px; font-weight: 800; color: var(--accent); }
-  .stats-total .lbl { font-size: 13px; color: #64748b; }
-  .stat-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 11px 2px;
-    border-bottom: 1px solid var(--border);
-  }
-  .stat-row:last-child { border-bottom: none; }
-  .stat-name { font-size: 14.5px; }
-  .stat-nums { text-align: right; }
-  .stat-ok { font-size: 14px; font-weight: 700; color: var(--green); }
-  .stat-no { font-size: 12px; color: var(--muted); }
-  .stats-note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
-
-  /* Diálogo de peso */
-  .dialog-wrap { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; }
-  .dialog-wrap.open { display: flex; }
-  .dialog {
-    position: relative;
-    width: min(88vw, 340px);
-    background: var(--surface);
-    border-radius: 20px;
-    padding: 20px;
-    animation: popIn .18s ease;
-  }
-  @keyframes popIn { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .dialog h3 { margin: 0 0 14px; font-size: 16px; text-transform: capitalize; }
-  .dialog input {
-    width: 100%;
-    padding: 12px 14px;
-    font-size: 20px;
-    font-weight: 700;
-    text-align: center;
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    outline: none;
-    font-family: inherit;
-  }
-  .dialog input:focus { border-color: var(--accent); }
-  .dialog-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 16px;
-  }
-  .dialog-actions button {
-    flex: 1;
-    padding: 12px;
-    border: none;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    font-family: inherit;
-    cursor: pointer;
-  }
-  .btn-save { background: var(--accent); color: #fff; }
-  .btn-clear { background: var(--soft); color: #64748b; }
-  .btn-cancel { background: var(--soft); color: #64748b; }
-</style>
-</head>
-<body>
-<div class="app">
-  <div class="month-bar">
-    <button class="nav-btn" id="prevBtn" aria-label="Mes anterior">&#8249;</button>
-    <div class="month-title" id="monthTitle"></div>
-    <button class="nav-btn" id="nextBtn" aria-label="Mes siguiente">&#8250;</button>
-  </div>
-
-  <div class="weekdays">
-    <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
-  </div>
-  <div class="grid" id="grid"></div>
-
-  <button class="stats-btn" id="statsBtn">Estadísticas del mes</button>
-</div>
-
-<!-- Modal: checklist del día -->
-<div class="modal" id="checkModal">
-  <div class="backdrop" data-close></div>
-  <div class="sheet">
-    <div class="sheet-head">
-      <div class="sheet-title" id="checkTitle"></div>
-      <div class="sheet-pct" id="checkPct">0%</div>
-      <button class="close-btn" data-close>&#10005;</button>
-    </div>
-    <div class="check-list" id="checkList"></div>
-  </div>
-</div>
-
-<!-- Modal: estadísticas -->
-<div class="modal" id="statsModal">
-  <div class="backdrop" data-close></div>
-  <div class="sheet">
-    <div class="sheet-head">
-      <div class="sheet-title" id="statsTitle"></div>
-      <button class="close-btn" data-close>&#10005;</button>
-    </div>
-    <div class="stats-body" id="statsBody"></div>
-  </div>
-</div>
-
-<!-- Modal: peso -->
-<div class="dialog-wrap" id="weightModal">
-  <div class="backdrop" data-close></div>
-  <div class="dialog">
-    <h3 id="weightTitle"></h3>
-    <input type="number" step="0.1" min="0" inputmode="decimal" id="weightInput" placeholder="00.0" />
-    <div class="dialog-actions">
-      <button class="btn-cancel" data-close>Cancelar</button>
-      <button class="btn-clear" id="weightClear">Borrar</button>
-      <button class="btn-save" id="weightSave">Guardar</button>
-    </div>
-  </div>
-</div>
-
-<script>
-(function () {
-  'use strict';
-
-  var HABITS = ['Ejercicio matutino', 'Estudio técnico', 'Lectura novela', 'Promoción negocio', 'Película del día'];
-  var KEY = 'habitos2027.v1';
-  var MIN_YEAR = 2027, MIN_MONTH = 0;
-
-  var store = {};
-  try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { store = {}; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
-
-  function dkey(y, m, d) {
-    return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-  }
-  function getDay(k) {
-    if (!store[k]) store[k] = { c: [false, false, false, false, false], w: null };
-    return store[k];
-  }
-
-  // Mes visible: empieza en enero 2027 (o el mes actual si ya pasó)
-  var now = new Date();
-  var vy = now.getFullYear(), vm = now.getMonth();
-  if (new Date(vy, vm, 1) < new Date(MIN_YEAR, MIN_MONTH, 1)) { vy = MIN_YEAR; vm = MIN_MONTH; }
-
-  var grid = document.getElementById('grid');
-  var monthTitle = document.getElementById('monthTitle');
-  var prevBtn = document.getElementById('prevBtn');
-  var nextBtn = document.getElementById('nextBtn');
-
-  function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
-  function fmtMonth(y, m) {
-    return new Date(y, m, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-  }
-  function fmtDate(y, m, d) {
-    return new Date(y, m, d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  }
-  function isToday(y, m, d) {
-    var t = new Date();
-    return t.getFullYear() === y && t.getMonth() === m && t.getDate() === d;
-  }
-  function pctOf(rec) { return rec.c.reduce(function (a, b) { return a + b; }, 0) * 20; }
-
-  function render() {
-    monthTitle.textContent = fmtMonth(vy, vm);
-    prevBtn.disabled = (vy === MIN_YEAR && vm === MIN_MONTH);
-    var n = daysInMonth(vy, vm);
-    var offset = (new Date(vy, vm, 1).getDay() + 6) % 7; // lunes primero
-    var html = '';
-    for (var i = 0; i < offset; i++) html += '<div class="day empty"></div>';
-    for (var d = 1; d <= n; d++) {
-      var rec = getDay(dkey(vy, vm, d));
-      var p = pctOf(rec);
-      var cls = p === 100 ? ' pct-full' : (p > 0 ? ' pct-mid' : '');
-      var wtxt = rec.w == null ? '&mdash;' : rec.w.toFixed(1);
-      html += '<div class="day' + (isToday(vy, vm, d) ? ' today' : '') + '" data-d="' + d + '">' +
-        '<span class="day-num">' + d + '</span>' +
-        '<span class="day-pct' + cls + '">' + p + '%</span>' +
-        '<span class="day-weight">Kg ' + wtxt + '</span>' +
-        '</div>';
-    }
-    grid.innerHTML = html;
-  }
-
-  // ---------- Navegación de meses ----------
-  prevBtn.addEventListener('click', function () {
-    vm--; if (vm < 0) { vm = 11; vy--; }
-    render();
-  });
-  nextBtn.addEventListener('click', function () {
-    vm++; if (vm > 11) { vm = 0; vy++; }
-    render();
-  });
-
-  // ---------- Modal genérico ----------
-  function openModal(el) { el.classList.add('open'); document.body.style.overflow = 'hidden'; }
-  function closeModal(el) { el.classList.remove('open'); document.body.style.overflow = ''; }
-  ['checkModal', 'statsModal', 'weightModal'].forEach(function (id) {
-    var el = document.getElementById(id);
-    el.addEventListener('click', function (e) {
-      if (e.target.hasAttribute('data-close')) closeModal(el);
-    });
-  });
-
-  // ---------- Checklist del día ----------
-  var checkModal = document.getElementById('checkModal');
-  var checkTitle = document.getElementById('checkTitle');
-  var checkPct = document.getElementById('checkPct');
-  var checkList = document.getElementById('checkList');
-  var currentKey = null;
-
-  function refreshChecklist() {
-    var rec = getDay(currentKey);
-    checkPct.textContent = pctOf(rec) + '%';
-  }
-
-  function openChecklist(d) {
-    currentKey = dkey(vy, vm, d);
-    var rec = getDay(currentKey);
-    checkTitle.textContent = fmtDate(vy, vm, d);
-    checkList.innerHTML = '';
-    HABITS.forEach(function (name, i) {
-      var row = document.createElement('div');
-      row.className = 'check-row' + (rec.c[i] ? ' done' : '');
-      row.innerHTML = '<span class="check-box"></span><span class="check-label">' + (i + 1) + '. ' + name + '</span>';
-      row.addEventListener('click', function () {
-        var r = getDay(currentKey);
-        r.c[i] = !r.c[i];
-        row.classList.toggle('done', r.c[i]);
-        save();
-        refreshChecklist();
-        render();
-      });
-      checkList.appendChild(row);
-    });
-    refreshChecklist();
-    openModal(checkModal);
-  }
-
-  // ---------- Peso ----------
-  var weightModal = document.getElementById('weightModal');
-  var weightTitle = document.getElementById('weightTitle');
-  var weightInput = document.getElementById('weightInput');
-  var weightDay = null;
-
-  function openWeight(d) {
-    weightDay = d;
-    var rec = getDay(dkey(vy, vm, d));
-    weightTitle.textContent = 'Peso · ' + fmtDate(vy, vm, d);
-    weightInput.value = rec.w == null ? '' : rec.w;
-    openModal(weightModal);
-    setTimeout(function () { weightInput.focus(); }, 250);
-  }
-  document.getElementById('weightSave').addEventListener('click', function () {
-    var v = parseFloat(weightInput.value.replace(',', '.'));
-    if (!isNaN(v) && v > 0) {
-      getDay(dkey(vy, vm, weightDay)).w = Math.round(v * 10) / 10;
-      save();
-    }
-    closeModal(weightModal);
-    render();
-  });
-  document.getElementById('weightClear').addEventListener('click', function () {
-    getDay(dkey(vy, vm, weightDay)).w = null;
-    save();
-    closeModal(weightModal);
-    render();
-  });
-
-  // ---------- Clic en el calendario ----------
-  grid.addEventListener('click', function (e) {
-    var cell = e.target.closest('.day');
-    if (!cell || cell.classList.contains('empty')) return;
-    var d = parseInt(cell.getAttribute('data-d'), 10);
-    if (e.target.closest('.day-weight')) openWeight(d);
-    else openChecklist(d);
-  });
-
-  // ---------- Estadísticas del mes ----------
-  var statsModal = document.getElementById('statsModal');
-  var statsTitle = document.getElementById('statsTitle');
-  var statsBody = document.getElementById('statsBody');
-
-  function openStats() {
-    statsTitle.textContent = 'Estadísticas · ' + fmtMonth(vy, vm);
-    var t = new Date(); t.setHours(0, 0, 0, 0);
-    var first = new Date(vy, vm, 1);
-    var n = daysInMonth(vy, vm);
-    var elapsed = Math.floor((t - first) / 86400000) + 1;
-    elapsed = Math.max(0, Math.min(n, elapsed));
-
-    var html = '';
-    if (elapsed === 0) {
-      html = '<div class="stats-note">Este mes todavía no ha empezado.</div>';
-    } else {
-      var totalChecks = 0;
-      html = '';
-      HABITS.forEach(function (name, i) {
-        var ok = 0;
-        for (var d = 1; d <= elapsed; d++) {
-          if (getDay(dkey(vy, vm, d)).c[i]) ok++;
+      /* ---------- Modales ---------- */
+      .modal {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: none;
+      }
+      .modal.open {
+        display: block;
+      }
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.5);
+        animation: fadeIn 0.18s ease;
+      }
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 50vh;
+        background: var(--surface);
+        border-radius: 22px 22px 0 0;
+        padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        animation: slideUp 0.22s ease;
+        overflow: hidden;
+      }
+      @keyframes slideUp {
+        from {
+          transform: translateY(100%);
         }
-        totalChecks += ok;
-        html += '<div class="stat-row">' +
-          '<span class="stat-name">' + (i + 1) + '. ' + name + '</span>' +
-          '<span class="stat-nums"><span class="stat-ok">' + ok + ' / ' + elapsed + ' días</span><br>' +
-          '<span class="stat-no">' + (elapsed - ok) + ' sin cumplir</span></span>' +
-          '</div>';
-      });
-      var monthPct = Math.round((totalChecks / (elapsed * 5)) * 100);
-      html = '<div class="stats-total"><span class="big">' + monthPct + '%</span>' +
-        '<span class="lbl">porcentaje mensual<br>hasta hoy (' + elapsed + ' días)</span></div>' + html;
-    }
-    statsBody.innerHTML = html;
-    openModal(statsModal);
-  }
-  document.getElementById('statsBtn').addEventListener('click', openStats);
+        to {
+          transform: translateY(0);
+        }
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+      }
+      .sheet-title {
+        font-size: 16px;
+        font-weight: 700;
+        text-transform: capitalize;
+      }
+      .close-btn {
+        width: 32px;
+        height: 32px;
+        border: none;
+        border-radius: 50%;
+        background: var(--soft);
+        color: #64748b;
+        font-size: 16px;
+        cursor: pointer;
+      }
+      .sheet-pct {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
 
-  // ---------- PWA: manifest e icono incrustados ----------
-  var iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
-    '<rect width="512" height="512" rx="112" fill="#4f6ef7"/>' +
-    '<rect x="96" y="120" width="320" height="292" rx="36" fill="#ffffff"/>' +
-    '<rect x="96" y="120" width="320" height="70" rx="36" fill="#dbe1ff"/>' +
-    '<path d="M170 330 l58 58 l120 -140" stroke="#16a34a" stroke-width="42" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
-    '</svg>';
-  var iconUrl = 'data:image/svg+xml,' + encodeURIComponent(iconSvg);
+      /* Checklist */
+      .check-list {
+        flex: 1;
+        overflow-y: auto;
+        margin-top: 4px;
+      }
+      .check-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 2px;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+      }
+      .check-row:last-child {
+        border-bottom: none;
+      }
+      .check-box {
+        width: 22px;
+        height: 22px;
+        flex: none;
+        border: 2px solid #cbd5e1;
+        border-radius: 7px;
+        position: relative;
+        transition: all 0.12s ease;
+      }
+      .check-row.done .check-box {
+        background: var(--green);
+        border-color: var(--green);
+      }
+      .check-box::after {
+        content: "";
+        position: absolute;
+        left: 6px;
+        top: 2px;
+        width: 6px;
+        height: 11px;
+        border: solid #fff;
+        border-width: 0 2.5px 2.5px 0;
+        transform: rotate(45deg);
+        opacity: 0;
+      }
+      .check-row.done .check-box::after {
+        opacity: 1;
+      }
+      .check-label {
+        font-size: 15px;
+      }
+      .check-row.done .check-label {
+        color: var(--muted);
+        text-decoration: line-through;
+      }
 
-  var manifest = {
-    name: 'Calendario de Hábitos',
-    short_name: 'Hábitos',
-    description: 'Calendario mensual de hábitos y peso desde enero de 2027',
-    start_url: '.',
-    scope: '.',
-    display: 'standalone',
-    orientation: 'portrait',
-    background_color: '#f4f5f7',
-    theme_color: '#4f6ef7',
-    icons: [
-      { src: iconUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-      { src: iconUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }
-    ]
-  };
-  var link = document.createElement('link');
-  link.rel = 'manifest';
-  link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-  document.head.appendChild(link);
+      /* Estadísticas */
+      .stats-body {
+        flex: 1;
+        overflow-y: auto;
+        margin-top: 4px;
+      }
+      .stats-total {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        background: var(--accent-soft);
+        border-radius: 14px;
+        padding: 12px 16px;
+        margin-bottom: 10px;
+      }
+      .stats-total .big {
+        font-size: 26px;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .stats-total .lbl {
+        font-size: 13px;
+        color: #64748b;
+      }
+      .stat-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 2px;
+        border-bottom: 1px solid var(--border);
+      }
+      .stat-row:last-child {
+        border-bottom: none;
+      }
+      .stat-name {
+        font-size: 14.5px;
+      }
+      .stat-nums {
+        text-align: right;
+      }
+      .stat-ok {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--green);
+      }
+      .stat-no {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .stats-note {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
 
-  var fav = document.createElement('link');
-  fav.rel = 'icon';
-  fav.href = iconUrl;
-  document.head.appendChild(fav);
+      /* Diálogo de peso */
+      .dialog-wrap {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+      .dialog-wrap.open {
+        display: flex;
+      }
+      .dialog {
+        position: relative;
+        width: min(88vw, 340px);
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 20px;
+        animation: popIn 0.18s ease;
+      }
+      @keyframes popIn {
+        from {
+          transform: scale(0.92);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      .dialog h3 {
+        margin: 0 0 14px;
+        font-size: 16px;
+        text-transform: capitalize;
+      }
+      .dialog input {
+        width: 100%;
+        padding: 12px 14px;
+        font-size: 20px;
+        font-weight: 700;
+        text-align: center;
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        outline: none;
+        font-family: inherit;
+      }
+      .dialog input:focus {
+        border-color: var(--accent);
+      }
+      .dialog-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .dialog-actions button {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .btn-save {
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn-clear {
+        background: var(--soft);
+        color: #64748b;
+      }
+      .btn-cancel {
+        background: var(--soft);
+        color: #64748b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="month-bar">
+        <button class="nav-btn" id="prevBtn" aria-label="Mes anterior">
+          &#8249;
+        </button>
+        <div class="month-title" id="monthTitle"></div>
+        <button class="nav-btn" id="nextBtn" aria-label="Mes siguiente">
+          &#8250;
+        </button>
+      </div>
 
-  // Service worker (funciona una vez subido a GitHub Pages; si no existe, se ignora)
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
-  }
+      <div class="weekdays">
+        <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span
+        ><span>S</span><span>D</span>
+      </div>
+      <div class="grid" id="grid"></div>
 
-  render();
-})();
-</script>
-</body>
+      <button class="stats-btn" id="statsBtn">Estadísticas del mes</button>
+    </div>
+
+    <!-- Modal: checklist del día -->
+    <div class="modal" id="checkModal">
+      <div class="backdrop" data-close></div>
+      <div class="sheet">
+        <div class="sheet-head">
+          <div class="sheet-title" id="checkTitle"></div>
+          <div class="sheet-pct" id="checkPct">0%</div>
+          <button class="close-btn" data-close>&#10005;</button>
+        </div>
+        <div class="check-list" id="checkList"></div>
+      </div>
+    </div>
+
+    <!-- Modal: estadísticas -->
+    <div class="modal" id="statsModal">
+      <div class="backdrop" data-close></div>
+      <div class="sheet">
+        <div class="sheet-head">
+          <div class="sheet-title" id="statsTitle"></div>
+          <button class="close-btn" data-close>&#10005;</button>
+        </div>
+        <div class="stats-body" id="statsBody"></div>
+      </div>
+    </div>
+
+    <!-- Modal: peso -->
+    <div class="dialog-wrap" id="weightModal">
+      <div class="backdrop" data-close></div>
+      <div class="dialog">
+        <h3 id="weightTitle"></h3>
+        <input
+          type="number"
+          step="0.1"
+          min="0"
+          inputmode="decimal"
+          id="weightInput"
+          placeholder="00.0"
+        />
+        <div class="dialog-actions">
+          <button class="btn-cancel" data-close>Cancelar</button>
+          <button class="btn-clear" id="weightClear">Borrar</button>
+          <button class="btn-save" id="weightSave">Guardar</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var HABITS = [
+          "Ejercicio matutino",
+          "Estudio técnico",
+          "Lectura novela",
+          "Promoción negocio",
+          "Película del día",
+        ];
+        var KEY = "habitos2027.v1";
+        var MIN_YEAR = 2027,
+          MIN_MONTH = 0;
+
+        var store = {};
+        try {
+          store = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+        } catch (e) {
+          store = {};
+        }
+        function save() {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(store));
+          } catch (e) {}
+        }
+
+        function dkey(y, m, d) {
+          return (
+            y +
+            "-" +
+            String(m + 1).padStart(2, "0") +
+            "-" +
+            String(d).padStart(2, "0")
+          );
+        }
+        function getDay(k) {
+          if (!store[k])
+            store[k] = { c: [false, false, false, false, false], w: null };
+          return store[k];
+        }
+
+        // Mes visible: empieza en enero 2027 (o el mes actual si ya pasó)
+        var now = new Date();
+        var vy = now.getFullYear(),
+          vm = now.getMonth();
+        if (new Date(vy, vm, 1) < new Date(MIN_YEAR, MIN_MONTH, 1)) {
+          vy = MIN_YEAR;
+          vm = MIN_MONTH;
+        }
+
+        var grid = document.getElementById("grid");
+        var monthTitle = document.getElementById("monthTitle");
+        var prevBtn = document.getElementById("prevBtn");
+        var nextBtn = document.getElementById("nextBtn");
+
+        function daysInMonth(y, m) {
+          return new Date(y, m + 1, 0).getDate();
+        }
+        var MONTHS = [
+          "Enero",
+          "Febrero",
+          "Marzo",
+          "Abril",
+          "Mayo",
+          "Junio",
+          "Julio",
+          "Agosto",
+          "Septiembre",
+          "Octubre",
+          "Noviembre",
+          "Diciembre",
+        ];
+        function fmtMonth(y, m) {
+          return MONTHS[m] + " " + y;
+        }
+        function fmtDate(y, m, d) {
+          return new Date(y, m, d).toLocaleDateString("es-ES", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          });
+        }
+        function isToday(y, m, d) {
+          var t = new Date();
+          return (
+            t.getFullYear() === y && t.getMonth() === m && t.getDate() === d
+          );
+        }
+        function pctOf(rec) {
+          return (
+            rec.c.reduce(function (a, b) {
+              return a + b;
+            }, 0) * 20
+          );
+        }
+
+        function render() {
+          monthTitle.textContent = fmtMonth(vy, vm);
+          prevBtn.disabled = vy === MIN_YEAR && vm === MIN_MONTH;
+          var n = daysInMonth(vy, vm);
+          var offset = (new Date(vy, vm, 1).getDay() + 6) % 7; // lunes primero
+          var html = "";
+          for (var i = 0; i < offset; i++)
+            html += '<div class="day empty"></div>';
+          for (var d = 1; d <= n; d++) {
+            var rec = getDay(dkey(vy, vm, d));
+            var p = pctOf(rec);
+            var cls = p === 100 ? " pct-full" : p > 0 ? " pct-mid" : "";
+            var wtxt = rec.w == null ? "&mdash;" : rec.w.toFixed(1);
+            html +=
+              '<div class="day' +
+              (isToday(vy, vm, d) ? " today" : "") +
+              '" data-d="' +
+              d +
+              '">' +
+              '<span class="day-num">' +
+              d +
+              "</span>" +
+              '<span class="day-pct' +
+              cls +
+              '">' +
+              p +
+              "%</span>" +
+              '<span class="day-weight">Kg ' +
+              wtxt +
+              "</span>" +
+              "</div>";
+          }
+          grid.innerHTML = html;
+        }
+
+        // ---------- Navegación de meses ----------
+        prevBtn.addEventListener("click", function () {
+          vm--;
+          if (vm < 0) {
+            vm = 11;
+            vy--;
+          }
+          render();
+        });
+        nextBtn.addEventListener("click", function () {
+          vm++;
+          if (vm > 11) {
+            vm = 0;
+            vy++;
+          }
+          render();
+        });
+
+        // ---------- Modal genérico ----------
+        function openModal(el) {
+          el.classList.add("open");
+          document.body.style.overflow = "hidden";
+        }
+        function closeModal(el) {
+          el.classList.remove("open");
+          document.body.style.overflow = "";
+        }
+        ["checkModal", "statsModal", "weightModal"].forEach(function (id) {
+          var el = document.getElementById(id);
+          el.addEventListener("click", function (e) {
+            if (e.target.hasAttribute("data-close")) closeModal(el);
+          });
+        });
+
+        // ---------- Checklist del día ----------
+        var checkModal = document.getElementById("checkModal");
+        var checkTitle = document.getElementById("checkTitle");
+        var checkPct = document.getElementById("checkPct");
+        var checkList = document.getElementById("checkList");
+        var currentKey = null;
+
+        function refreshChecklist() {
+          var rec = getDay(currentKey);
+          checkPct.textContent = pctOf(rec) + "%";
+        }
+
+        function openChecklist(d) {
+          currentKey = dkey(vy, vm, d);
+          var rec = getDay(currentKey);
+          checkTitle.textContent = fmtDate(vy, vm, d);
+          checkList.innerHTML = "";
+          HABITS.forEach(function (name, i) {
+            var row = document.createElement("div");
+            row.className = "check-row" + (rec.c[i] ? " done" : "");
+            row.innerHTML =
+              '<span class="check-box"></span><span class="check-label">' +
+              (i + 1) +
+              ". " +
+              name +
+              "</span>";
+            row.addEventListener("click", function () {
+              var r = getDay(currentKey);
+              r.c[i] = !r.c[i];
+              row.classList.toggle("done", r.c[i]);
+              save();
+              refreshChecklist();
+              render();
+            });
+            checkList.appendChild(row);
+          });
+          refreshChecklist();
+          openModal(checkModal);
+        }
+
+        // ---------- Peso ----------
+        var weightModal = document.getElementById("weightModal");
+        var weightTitle = document.getElementById("weightTitle");
+        var weightInput = document.getElementById("weightInput");
+        var weightDay = null;
+
+        function openWeight(d) {
+          weightDay = d;
+          var rec = getDay(dkey(vy, vm, d));
+          weightTitle.textContent = "Peso · " + fmtDate(vy, vm, d);
+          weightInput.value = rec.w == null ? "" : rec.w;
+          openModal(weightModal);
+          setTimeout(function () {
+            weightInput.focus();
+          }, 250);
+        }
+        document
+          .getElementById("weightSave")
+          .addEventListener("click", function () {
+            var v = parseFloat(weightInput.value.replace(",", "."));
+            if (!isNaN(v) && v > 0) {
+              getDay(dkey(vy, vm, weightDay)).w = Math.round(v * 10) / 10;
+              save();
+            }
+            closeModal(weightModal);
+            render();
+          });
+        document
+          .getElementById("weightClear")
+          .addEventListener("click", function () {
+            getDay(dkey(vy, vm, weightDay)).w = null;
+            save();
+            closeModal(weightModal);
+            render();
+          });
+
+        // ---------- Clic en el calendario ----------
+        grid.addEventListener("click", function (e) {
+          var cell = e.target.closest(".day");
+          if (!cell || cell.classList.contains("empty")) return;
+          var d = parseInt(cell.getAttribute("data-d"), 10);
+          if (e.target.closest(".day-weight")) openWeight(d);
+          else openChecklist(d);
+        });
+
+        // ---------- Estadísticas del mes ----------
+        var statsModal = document.getElementById("statsModal");
+        var statsTitle = document.getElementById("statsTitle");
+        var statsBody = document.getElementById("statsBody");
+
+        function openStats() {
+          statsTitle.textContent = "Estadísticas · " + fmtMonth(vy, vm);
+          var t = new Date();
+          t.setHours(0, 0, 0, 0);
+          var first = new Date(vy, vm, 1);
+          var n = daysInMonth(vy, vm);
+          var elapsed = Math.floor((t - first) / 86400000) + 1;
+          elapsed = Math.max(0, Math.min(n, elapsed));
+
+          var html = "";
+          if (elapsed === 0) {
+            html =
+              '<div class="stats-note">Este mes todavía no ha empezado.</div>';
+          } else {
+            var totalChecks = 0;
+            html = "";
+            HABITS.forEach(function (name, i) {
+              var ok = 0;
+              for (var d = 1; d <= elapsed; d++) {
+                if (getDay(dkey(vy, vm, d)).c[i]) ok++;
+              }
+              totalChecks += ok;
+              html +=
+                '<div class="stat-row">' +
+                '<span class="stat-name">' +
+                (i + 1) +
+                ". " +
+                name +
+                "</span>" +
+                '<span class="stat-nums"><span class="stat-ok">' +
+                ok +
+                " / " +
+                elapsed +
+                " días</span><br>" +
+                '<span class="stat-no">' +
+                (elapsed - ok) +
+                " sin cumplir</span></span>" +
+                "</div>";
+            });
+            var monthPct = Math.round((totalChecks / (elapsed * 5)) * 100);
+            html =
+              '<div class="stats-total"><span class="big">' +
+              monthPct +
+              "%</span>" +
+              '<span class="lbl">porcentaje mensual<br>hasta hoy (' +
+              elapsed +
+              " días)</span></div>" +
+              html;
+          }
+          statsBody.innerHTML = html;
+          openModal(statsModal);
+        }
+        document
+          .getElementById("statsBtn")
+          .addEventListener("click", openStats);
+
+        // ---------- PWA: manifest e icono incrustados ----------
+        var iconSvg =
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+          '<rect width="512" height="512" rx="112" fill="#4f6ef7"/>' +
+          '<rect x="96" y="120" width="320" height="292" rx="36" fill="#ffffff"/>' +
+          '<rect x="96" y="120" width="320" height="70" rx="36" fill="#dbe1ff"/>' +
+          '<path d="M170 330 l58 58 l120 -140" stroke="#16a34a" stroke-width="42" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+          "</svg>";
+        var iconUrl = "data:image/svg+xml," + encodeURIComponent(iconSvg);
+
+        var manifest = {
+          name: "Calendario de Hábitos",
+          short_name: "Hábitos",
+          description:
+            "Calendario mensual de hábitos y peso desde enero de 2027",
+          start_url: ".",
+          scope: ".",
+          display: "standalone",
+          orientation: "portrait",
+          background_color: "#f4f5f7",
+          theme_color: "#4f6ef7",
+          icons: [
+            {
+              src: iconUrl,
+              sizes: "any",
+              type: "image/svg+xml",
+              purpose: "any",
+            },
+            {
+              src: iconUrl,
+              sizes: "any",
+              type: "image/svg+xml",
+              purpose: "maskable",
+            },
+          ],
+        };
+        var link = document.createElement("link");
+        link.rel = "manifest";
+        link.href =
+          "data:application/manifest+json;charset=utf-8," +
+          encodeURIComponent(JSON.stringify(manifest));
+        document.head.appendChild(link);
+
+        var fav = document.createElement("link");
+        fav.rel = "icon";
+        fav.href = iconUrl;
+        document.head.appendChild(fav);
+
+        // Service worker (funciona una vez subido a GitHub Pages; si no existe, se ignora)
+        if ("serviceWorker" in navigator && location.protocol === "https:") {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        }
+
+        render();
+      })();
+    </script>
+  </body>
 </html>
